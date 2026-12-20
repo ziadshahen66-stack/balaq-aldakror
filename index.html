@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>بلاق الدكرور - Tactical Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="menu" class="ov"><div class="menu">
+<h1>بلاق الدكرور</h1>
+<p class="sub">نسخة كاملة — خرائط متعددة، شخصيات، 9 أسلحة، Slide-Hop، بيك، هيل تلقائي، قنابل، وتحكم لمس قابل للتخصيص.</p>
+<h3>طور اللعب</h3><div class="grid" id="mg"></div>
+<h3>اختار الخريطة</h3><div class="grid" id="mapg"></div>
+<h3>اختار الشخصية (Class)</h3><div class="grid" id="cg"></div>
+<h3>اختار سلاحك</h3><div class="grid" id="wg"></div>
+<h3>اختار السكوب (تبديل جوه الماتش بـ 1 - 7)</h3><div class="grid" id="sg"></div>
+<h3>مستوى الصعوبة</h3><div class="grid" id="dg"></div>
+
+<div class="roomBox" id="roomBox">
+  <input type="text" id="roomCodeInput" placeholder="كود الغرفة (مثال: LOF99)" maxlength="12" dir="ltr">
+  <input type="url" id="roomWsInput" placeholder="رابط WebSocket (wss://...)" dir="ltr">
+  <button type="button" class="sec" id="createRoomBtn">إنشاء غرفة</button>
+  <button type="button" class="sec" id="joinRoomBtn">دخول غرفة</button>
+  <button type="button" class="sec hide" id="leaveRoomBtn">مغادرة</button>
+  <span id="roomStatus">أوفلاين</span>
+</div>
+
+<div class="menuActions">
+  <button class="go" id="go">انزل الماتش</button>
+  <button class="sec" id="openSettingsMenu" type="button">الإعدادات</button>
+</div>
+<p class="keys">WASD حركة | <b>Shift+Space زحلقة وقفز (Slide-Hop)</b> | الماوس تصويب | كليك شمال إطلاق | كليك يمين سكوب | <b>Q / E بيك</b> | <b>G قنبلة (3 ثابتة)</b> | <b>1-7 سكوب</b> | R تعمير</p>
+</div></div>
+
+<div id="hud" class="hide">
+  <div id="lowHpPulse"></div>
+  <div id="score"><b id="s0">0</b><small id="goalTxt">الهدف 30</small><b id="s1">0</b></div>
+  <div id="streakHud">STREAK: <b id="streakNum">0</b> | <span id="clsHud"></span></div>
+  <div id="speedHud"><span id="speedNum">0</span> <small>SPD</small></div>
+  <div id="feed"></div>
+  <div id="xh"><i></i><i></i><i></i><i></i></div>
+  <div id="hm"></div>
+  <div id="killPop" class="hide">+100</div>
+  <div id="dm"></div>
+
+  <div id="scopeRed" class="hide"></div>
+  <div id="scopeHolo" class="hide">
+    <div class="holoFrame"></div>
+    <div class="holoRing"></div>
+    <div class="holoDot"></div>
+  </div>
+  <div id="scopeOpt" class="hide">
+    <div class="scopeRing"></div>
+    <div id="scopeLines"></div>
+    <span id="scopeLabel">2x</span>
+  </div>
+
+  <div id="msg"></div>
+  <div id="dead" class="hide"></div>
+  <div id="hp">
+    <span id="hpn">100</span>
+    <div><i id="hpb"></i></div>
+    <div id="gearRow">
+      <span id="medTxt">هيل: كامل</span>
+      <span id="nadeTxt">قنبلة (G): 3</span>
+    </div>
+  </div>
+  <div id="peekHud"><span id="pL">Q</span><span id="pR">E</span></div>
+  <div id="am"><b id="amn">30</b><span id="wn"></span><small id="scn"></small></div>
+
+  <div id="touchHud" class="hide">
+    <div id="touchStick" class="tItem" data-tkey="stick"><div id="touchKnob"></div></div>
+    <div id="touchLookZone"></div>
+    <button type="button" class="tBtn tItem" data-tkey="fire" id="tFire">نار</button>
+    <button type="button" class="tBtn tItem" data-tkey="aim" id="tAim">أيم</button>
+    <button type="button" class="tBtn tItem" data-tkey="reload" id="tReload">تعمير</button>
+    <button type="button" class="tBtn tItem" data-tkey="crouch" id="tCrouch">كراوتش</button>
+    <button type="button" class="tBtn tItem" data-tkey="slideJump" id="tSlideJump">قفز / Slide</button>
+    <button type="button" class="tBtn tItem" data-tkey="peekL" id="tPeekL">بيك يسار</button>
+    <button type="button" class="tBtn tItem" data-tkey="peekR" id="tPeekR">بيك يمين</button>
+    <button type="button" class="tBtn tItem" data-tkey="nade" id="tNade">قنبلة</button>
+    <div id="touchEditBar" class="hide">
+      <span>اسحب الأزرار لتغيير مكانها</span>
+      <button type="button" class="sec" id="touchResetBtn">افتراضي</button>
+      <button type="button" class="go" id="touchDoneBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="ov c hide">
+  <h2>اللعبة واقفة</h2>
+  <p>اضغط في أي مكان عشان ترجع للماتش</p>
+  <button class="sec" id="openSettingsPause" type="button">الإعدادات</button>
+</div>
+
+<div id="settingsModal" class="ov hide" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <div class="menu settingsBox">
+    <div class="stHead">
+      <h2 id="stTitle">إعدادات بلاق الدكرور</h2>
+      <button class="sec" id="closeSettings" type="button">إغلاق</button>
+    </div>
+
+    <div class="stTabs" role="tablist">
+      <button class="stTab active" data-tab="sens" type="button">الحساسية</button>
+      <button class="stTab" data-tab="audio" type="button">الصوت والأسلحة</button>
+      <button class="stTab" data-tab="binds" type="button">التحكمات</button>
+      <button class="stTab" data-tab="feel" type="button">البيك والكراوتش</button>
+      <button class="stTab" data-tab="mobile" type="button">الموبايل</button>
+    </div>
+
+    <div class="stPanel active" id="tab-sens">
+      <label class="stRow"><span>الحساسية العامة</span><input type="range" id="sensGen" min="0.1" max="3" step="0.05" value="1"><b id="sensGenVal">1.00</b></label>
+      <label class="stRow"><span>حساسية التصويب (ADS / Red / Holo)</span><input type="range" id="sensAds" min="0.1" max="2.5" step="0.05" value="0.75"><b id="sensAdsVal">0.75</b></label>
+      <label class="stRow"><span>حساسية سكوب 2x</span><input type="range" id="sensX2" min="0.05" max="2" step="0.05" value="0.65"><b id="sensX2Val">0.65</b></label>
+      <label class="stRow"><span>حساسية سكوب 3x</span><input type="range" id="sensX3" min="0.05" max="2" step="0.05" value="0.55"><b id="sensX3Val">0.55</b></label>
+      <label class="stRow"><span>حساسية سكوب 4x</span><input type="range" id="sensX4" min="0.05" max="2" step="0.05" value="0.45"><b id="sensX4Val">0.45</b></label>
+      <label class="stRow"><span>حساسية سكوب 6x</span><input type="range" id="sensX6" min="0.05" max="2" step="0.05" value="0.35"><b id="sensX6Val">0.35</b></label>
+    </div>
+
+    <div class="stPanel hide" id="tab-audio">
+      <label class="stRow"><span>الصوت العام</span><input type="range" id="volMaster" min="0" max="1" step="0.02" value="0.8"><b id="volMasterVal">80%</b></label>
+      <label class="stRow"><span>صوت الطلق</span><input type="range" id="volGun" min="0" max="1" step="0.02" value="0.9"><b id="volGunVal">90%</b></label>
+      <label class="stRow"><span>صوت الخطوات</span><input type="range" id="volSteps" min="0" max="1" step="0.02" value="0.6"><b id="volStepsVal">60%</b></label>
+      <label class="stRow"><span>الإصابات والقتل</span><input type="range" id="volHit" min="0" max="1" step="0.02" value="0.75"><b id="volHitVal">75%</b></label>
+      <label class="stRow"><span>البيئة والانفجارات</span><input type="range" id="volAmb" min="0" max="1" step="0.02" value="0.7"><b id="volAmbVal">70%</b></label>
+      <div class="customAudioList" id="customAudioList"></div>
+    </div>
+
+    <div class="stPanel hide" id="tab-binds">
+      <div class="bindsGrid" id="bindsGrid"></div>
+    </div>
+
+    <div class="stPanel hide" id="tab-feel">
+      <div class="stRow">
+        <span>وضع البيك (Q / E)</span>
+        <div class="seg">
+          <button type="button" data-mode="peekMode" data-val="hold" class="segBtn active">Hold</button>
+          <button type="button" data-mode="peekMode" data-val="toggle" class="segBtn">Toggle</button>
+        </div>
+      </div>
+      <div class="stRow">
+        <span>وضع الكراوتش (C)</span>
+        <div class="seg">
+          <button type="button" data-mode="crouchMode" data-val="toggle" class="segBtn active">Toggle</button>
+          <button type="button" data-mode="crouchMode" data-val="hold" class="segBtn">Hold</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stPanel hide" id="tab-mobile">
+      <div class="stRow">
+        <span>إظهار تحكم اللمس</span>
+        <div class="seg">
+          <button type="button" data-mode="touchEnabled" data-val="auto" class="segBtn active">تلقائي</button>
+          <button type="button" data-mode="touchEnabled" data-val="on" class="segBtn">تشغيل</button>
+          <button type="button" data-mode="touchEnabled" data-val="off" class="segBtn">إيقاف</button>
+        </div>
+      </div>
+      <label class="stRow"><span>الشفافية العامة للأزرار</span><input type="range" id="touchOpacity" min="0.15" max="1" step="0.05" value="0.72"><b id="touchOpacityVal">72%</b></label>
+      <label class="stRow"><span>الحجم العام للأزرار</span><input type="range" id="touchScaleAll" min="0.65" max="1.5" step="0.05" value="1"><b id="touchScaleAllVal">1.00x</b></label>
+      <div class="stRow">
+        <span>تعديل أماكن وحجم وشفافية كل زرار</span>
+        <button class="go" id="openTouchEditor" type="button">تخصيص الأزرار (Layout)</button>
+      </div>
+      <div id="touchPerBtnControls" class="bindsGrid"></div>
+    </div>
+
+    <div class="stFoot">
+      <button class="sec" id="resetSettings" type="button">استعادة الافتراضي</button>
+      <button class="go" id="saveSettings" type="button">حفظ الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<div id="end" class="ov c hide"><h2 id="et"></h2><p id="es"></p><button class="go" style="max-width:320px" id="back">رجوع للقايمة</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
